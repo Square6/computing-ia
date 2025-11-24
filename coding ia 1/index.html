@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<!-- Document character encoding -->
+	<meta charset="utf-8">
+	<!-- Responsive viewport -->
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Apartment Portfolio Manager</title>
+	<!-- Link to stylesheet in the same folder -->
+	<link rel="stylesheet" href="style.css">
+	<!-- Leaflet map CSS (for the interactive map) -->
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-sA+e2mJbVbGQe7rj2m2v0bH0r2fFvY3bM2b8V+0m0yM=" crossorigin=""/>
+</head>
+<body>
+	<!-- Simple navigation -->
+	<nav class="navbar">
+		<h1>Apartment Management Software</h1>
+		<!-- Top-right links removed; navigation moved to left sidebar visible after login -->
+	</nav>
+
+	<!-- App layout: sidebar (hidden until login) + content area -->
+	<div class="app-layout">
+		<aside id="sidebar" class="sidebar hidden" aria-hidden="true">
+			<button class="side-btn" onclick="showHome()">Home</button>
+			<button class="side-btn" onclick="showApartments()">Properties</button>
+			<button class="side-btn" onclick="showTenant()">Tenant Portal</button>
+			<hr />
+			<button class="side-btn" onclick="logout()">Logout</button>
+		</aside>
+
+		<div class="content">
+
+	<main>
+		<!-- Login section: shown first. Includes client and tenant login forms -->
+		<section id="login" class="section">
+			<h2>Sign in</h2>
+			<p>Please choose Client (owner) or Tenant and sign in. This demo uses simple client credentials: <strong>user:</strong> admin <strong>pass:</strong> admin</p>
+			<div class="login-forms">
+				<!-- Client login form -->
+				<form id="client-login-form" onsubmit="handleClientLogin(event)">
+					<input type="text" id="client-username" placeholder="Username" required>
+					<input type="password" id="client-password" placeholder="Password" required>
+					<button type="submit" class="btn btn-primary">Client Login</button>
+				</form>
+				<!-- Tenant quick login (email only) -->
+				<form id="tenant-quick-login" onsubmit="handleTenantQuickLogin(event)">
+					<input type="email" id="tenant-quick-email" placeholder="Tenant Email" required>
+					<button type="submit" class="btn">Tenant Login</button>
+				</form>
+			</div>
+		</section>
+
+		<!-- Home section (visible after client login) -->
+		<section id="home" class="section hidden">
+			<h2>Welcome to Apartment Portfolio Manager</h2>
+			<p>Manage your apartment properties simply all in one place</p>
+		</section>
+
+		<!-- Apartments overview -->
+		<section id="apartments" class="section hidden">
+			<h1 class="portfolio-header">Your Portfolio</h1>
+			<!-- Map showing apartment locations (Leaflet) -->
+			<div id="map" class="map" aria-hidden="false"></div>
+			<!-- Short instructions for adding coordinates and photos -->
+			<p style="margin-top:8px;font-size:14px;color:#555;">When adding a property, enter latitude and longitude (optional) so it appears on the map. Use Google Maps to find coordinates. You can also upload a photo which will be stored in this browser (demo only).</p>
+			<!-- JS will render apartment cards here -->
+			<div id="apartment-list" class="apartment-grid"></div>
+			<!-- Open the add apartment modal -->
+			<button onclick="openAddForm()" class="btn btn-primary">+ Add Property</button>
+
+			<!-- Add Apartment Modal (hidden by default) -->
+			<div id="add-form-modal" class="modal hidden">
+					<div class="modal-content">
+						<button type="button" onclick="closeAddForm()" class="close" aria-label="Close modal">&times;</button>
+					<h3>Add New Property</h3>
+					<!-- Form handled by script.js -->
+					<form id="add-apartment-form" onsubmit="addNewApartment(event)">
+						<div class="form-row">
+							<label class="field-label" for="apt-name">Name</label>
+							<input type="text" id="apt-name" placeholder="Apartment Name" required>
+						</div>
+						<div class="form-row">
+							<label class="field-label" for="apt-address">Address</label>
+							<input type="text" id="apt-address" placeholder="Address" required>
+						</div> 
+						<div class="form-row">
+							<label class="field-label" for="apt-rent">Rent ($/month)</label>
+							<input type="number" id="apt-rent" placeholder="Monthly Rent ($)" required>
+						</div>
+						<div class="form-row">
+							<label class="field-label" for="apt-rooms">Rooms</label>
+							<input type="number" id="apt-rooms" placeholder="Number of Rooms" required>
+						</div>
+						<div class="form-row">
+							<label class="field-label" for="apt-size">Size (sq ft)</label>
+							<input type="number" id="apt-size" placeholder="Size (sq ft)" required>
+						</div>
+						<div class="form-row">
+							<label class="field-label" for="apt-tenant">Tenant</label>
+							<input type="text" id="apt-tenant" placeholder="Tenant Name (optional)">
+						</div>
+						<div class="form-row">
+							<label class="field-label" for="apt-movedate">Move-in Date</label>
+							<input type="date" id="apt-movedate" placeholder="Move-in Date (optional)">
+						</div>
+						<!-- Optional coordinates so the property shows on the map -->
+						<div class="form-row">
+							<label class="field-label" for="apt-lat">Latitude</label>
+							<input type="text" id="apt-lat" placeholder="Latitude (optional)" pattern="^-?\d+(\.\d+)?$">
+						</div>
+						<div class="form-row">
+							<label class="field-label" for="apt-lng">Longitude</label>
+							<input type="text" id="apt-lng" placeholder="Longitude (optional)" pattern="^-?\d+(\.\d+)?$">
+						</div>
+						<small class="help-text">Latitude and longitude are geographic coordinates that locate the property on the map. Latitude = north/south (degrees; positive = north). Longitude = east/west (degrees; positive = east). Enter both for map placement and Street View links.</small>
+						<!-- Photo upload: accepted images only. Preview shown below. -->
+						<div class="form-row">
+							<label class="field-label" for="apt-photo">Add image</label>
+							<input type="file" id="apt-photo" accept="image/*">
+							<img id="photo-preview" alt="photo preview" style="max-width:100%;display:none;border-radius:6px;border:1px solid #ddd;" />
+						</div>
+						<button type="submit" class="btn btn-primary">Add Property</button>
+					</form>
+				</div>
+			</div>
+
+				<!-- Edit / View Details Modal (hidden by default) -->
+				<div id="edit-form-modal" class="modal hidden">
+					<div class="modal-content">
+						<button type="button" onclick="closeEditForm()" class="close" aria-label="Close edit modal">&times;</button>
+						<h3>Property Details</h3>
+						<!-- Prefilled form for editing an apartment -->
+						<form id="edit-apartment-form" onsubmit="saveEditedApartment(event)">
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-name">Name</label>
+								<input type="text" id="edit-apt-name" placeholder="Apartment Name" required>
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-address">Address</label>
+								<input type="text" id="edit-apt-address" placeholder="Address" required>
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-rent">Rent ($/month)</label>
+								<input type="number" id="edit-apt-rent" placeholder="Monthly Rent ($)" required>
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-rooms">Rooms</label>
+								<input type="number" id="edit-apt-rooms" placeholder="Number of Rooms" required>
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-size">Size (sq ft)</label>
+								<input type="number" id="edit-apt-size" placeholder="Size (sq ft)" required>
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-tenant">Tenant</label>
+								<input type="text" id="edit-apt-tenant" placeholder="Tenant Name (optional)">
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-movedate">Move-in Date</label>
+								<input type="date" id="edit-apt-movedate" placeholder="Move-in Date (optional)">
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-lat">Latitude</label>
+								<input type="text" id="edit-apt-lat" placeholder="Latitude (optional)" pattern="^-?\d+(\.\d+)?$">
+							</div>
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-lng">Longitude</label>
+								<input type="text" id="edit-apt-lng" placeholder="Longitude (optional)" pattern="^-?\d+(\.\d+)?$">
+							</div>
+							<small class="help-text">Latitude and longitude are geographic coordinates that locate the property on the map. Latitude = north/south (degrees; positive = north). Longitude = east/west (degrees; positive = east). Enter both for map placement and Street View links.</small>
+							<!-- Photo upload for edit -->
+							<div class="form-row">
+								<label class="field-label" for="edit-apt-photo">Add image</label>
+								<input type="file" id="edit-apt-photo" accept="image/*">
+								<img id="edit-photo-preview" alt="edit photo preview" style="max-width:100%;display:none;border-radius:6px;border:1px solid #ddd;" />
+							</div>
+							<div style="display:flex;gap:8px;margin-top:8px;">
+								<button type="submit" class="btn btn-primary">Save</button>
+								<button type="button" class="btn" onclick="closeEditForm()">Cancel</button>
+								<button type="button" class="btn btn-delete" id="delete-from-edit">Delete</button>
+							</div>
+						</form>
+					</div>
+				</div>
+		</section>
+
+		<!-- Tenant portal -->
+		<section id="tenant" class="section hidden">
+			<h2>Tenant Portal</h2>
+			<!-- Simple demo login (no backend) -->
+			<form id="tenant-login-form" onsubmit="handleTenantLogin(event)">
+				<input type="email" id="tenant-email" placeholder="Email Address" required>
+				<input type="password" id="tenant-password" placeholder="Password" required>
+				<button type="submit" class="btn btn-primary">Login</button>
+			</form>
+
+			<!-- After login, tenant can report maintenance issues -->
+			<div id="tenant-view" class="hidden">
+				<h3>Report Maintenance Issue</h3>
+				<form id="maintenance-form" onsubmit="handleMaintenanceSubmit(event)">
+					<select id="tenant-apt-select" required>
+						<option value="">Select your apartment...</option>
+					</select>
+					<textarea id="issue-description" placeholder="Describe the issue..." rows="4" required></textarea>
+					<button type="submit" class="btn btn-primary">Submit Report</button>
+				</form>
+			</div>
+		</section>
+		</div> <!-- .content -->
+	</div> <!-- .app-layout -->
+
+	</main>
+
+	<!-- Link to script in same folder -->
+	<!-- Leaflet JS (map library) -->
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-o9N1j7k0Wg2b6kM1s9h5b0q6pQb1p3sZ+3Gk7m0w5oM=" crossorigin=""></script>
+	<script src="script.js"></script>
+</body>
+</html>

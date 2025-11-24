@@ -1,0 +1,13 @@
+html { 
+    background-color: #333;
+}
+body {
+    background-color: #333;
+    color: white;
+    background-image: url('../jasmin.png');
+    background-size: cover;
+    background-repeat: no-repeat;
+    font-family: Arial, sans-serif;
+    text-align: left;
+
+}
